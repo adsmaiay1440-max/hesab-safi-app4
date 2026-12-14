@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ec">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حساب الصافي">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="حساب الصافي والأنصبة — نظام تتبع الدخل والمصروفات وتوزيع الأرباح">
+<title>حساب الصافي والأنصبة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/truck.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" media="print" onload="this.media='all'">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f7f3ec;--bg2:#eee8da;--surface:#fff;--surface2:#fdf9f3;
+  --border:#ddd5c2;--text:#3a2e1e;--text2:#6b5a3e;--muted:#9e8c72;
+  --gold:#b8860b;--gold2:#d4a017;--gold3:#f0c040;--gold-bg:#fef9e7;
+  --teal:#1a7a8a;--teal-bg:#e8f7f9;
+  --green:#2e7d32;--green-bg:#e8f5e9;
+  --red:#c62828;--red-bg:#ffebee;
+  --blue:#1565c0;--blue-bg:#e3f2fd;
+  --purple:#7b1fa2;--purple-bg:#f3e5f5;
+  --orange:#e65100;--orange-bg:#fff3e0;
+  --radius:20px;--shadow:0 6px 22px rgba(90,70,30,.08);
+  --font:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+
+/* ===== SPLASH ===== */
+#splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:radial-gradient(circle at 50% 40%,#fffaf0 0%,#f7f3ec 55%,#efe5cf 100%);text-align:center;padding:24px;
+  transition:opacity .3s ease,visibility .3s ease}
+#splash.hide{opacity:0;visibility:hidden}
+#splash .s-truck{width:min(52vw,280px);height:auto;animation:sPop .6s cubic-bezier(.2,.9,.3,1.2) both, sDrive 1.6s ease-in-out .6s infinite alternate}
+#splash h1{font-size:clamp(30px,8vw,58px);font-weight:900;color:var(--gold);line-height:1.25;animation:sUp .5s ease .15s both}
+#splash p{font-size:clamp(16px,4.2vw,24px);font-weight:700;color:var(--text2);animation:sUp .5s ease .3s both;max-width:720px}
+@keyframes sPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes sDrive{from{transform:translateX(0)}to{transform:translateX(-10px)}}
+@keyframes sUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* ===== APP ENTRY ===== */
+#app{opacity:0;transform:translateY(70px)}
+#app.in{opacity:1;transform:none;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+@media (prefers-reduced-motion:reduce){#splash .s-truck,#splash h1,#splash p{animation:none}#app.in{transition:none}}
+
+/* ===== HEADER (ثابت أعلى الشاشة) ===== */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(247,243,236,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(90,70,30,.08)}
+.header{text-align:center;padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--border);position:relative}
+.header::after{content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:240px;max-width:60%;height:2px;background:linear-gradient(90deg,transparent,var(--gold3),transparent)}
+.header svg{width:48px;height:auto;display:block;margin:0 auto}
+.header h1{font-size:21px;font-weight:900;color:var(--gold);line-height:1.4}
+.header p{font-size:12px;color:var(--muted);font-weight:700}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:600px;margin:0 auto;padding:10px 14px}
+.tab-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:14px;background:#efe7d6;border:1px solid var(--border);font-weight:800;font-size:15px;color:var(--text2);transition:all .2s}
+.tab-btn.active{background:linear-gradient(135deg,#7b1fa2,#6a1b9a);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(123,31,162,.3)}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--gold2);color:#fff;font-size:12px;font-weight:900}
+.tab-btn.active .badge{background:rgba(255,255,255,.25)}
+.install-banner{display:none;width:100%;padding:11px 14px;background:linear-gradient(90deg,#6a1b9a,#8e24aa,#6a1b9a);color:#fff;font-weight:800;font-size:14px;text-align:center;cursor:pointer;border:none}
+.install-banner.show{display:block}
+.install-banner:active{filter:brightness(1.1)}
+.steps{list-style:none;counter-reset:st;margin:6px 0 4px}
+.steps li{counter-increment:st;position:relative;padding:8px 40px 8px 0;font-size:14px;font-weight:700;color:var(--text2);line-height:1.7}
+.steps li::before{content:counter(st);position:absolute;right:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--purple-bg);color:var(--purple);font-weight:900;display:flex;align-items:center;justify-content:center}
+
+.container{max-width:560px;margin:0 auto;padding:10px 14px 40px}
+.page{display:none}
+.page.active{display:block;animation:pageIn .25s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.mini-title{font-size:13px;font-weight:800;color:var(--text2);margin-bottom:8px}
+.note{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px;line-height:1.7}
+
+/* summary */
+.summary{text-align:center;background:linear-gradient(160deg,#fffaf0,#fff 60%,#f8f1ff)}
+.month-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.month-nav button{width:38px;height:38px;border-radius:12px;background:var(--gold-bg);border:1px solid var(--border);font-size:22px;font-weight:900;color:var(--gold);line-height:1}
+.month-nav button:disabled{opacity:.35;cursor:default}
+.month-label{font-weight:800;font-size:14px;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:6px 12px}
+.net-big{font-size:40px;font-weight:900;color:var(--gold)}
+.net-big.pos{color:var(--green)}.net-big.neg{color:var(--red)}
+.net-cur{font-weight:800;color:var(--muted)}
+.shares{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;margin-top:12px;align-items:start}
+.shares .div{width:1px;align-self:stretch;background:var(--border)}
+.sh-lbl{font-size:13px;font-weight:800;color:var(--text2)}
+.sh-frac{font-size:11px;color:var(--muted);font-weight:700}
+.sh-amt{font-size:20px;font-weight:900;margin-top:2px}
+.sh-note{font-size:11px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.5}
+.blue{color:var(--blue)}.purple{color:var(--purple)}.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}
+
+/* inputs */
+.input{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);font-size:15px;font-weight:700;outline:none;transition:border-color .2s}
+.input:focus{border-color:var(--gold2);background:#fff}
+.row{display:flex;gap:8px;align-items:center}
+.row>.input{flex:1;min-width:0}
+.btn{padding:11px 14px;border-radius:12px;font-weight:800;font-size:13.5px;white-space:nowrap;transition:transform .1s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#fff}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-soft{background:var(--gold-bg);border:1px solid var(--border);color:var(--gold)}
+.dt-row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:8px}
+.dt-row .input{font-size:13.5px;padding:9px 6px;min-width:0;width:100%}
+.dt-row .btn{padding:10px 10px}
+.day-name{font-size:12px;color:var(--muted);font-weight:700;margin-top:6px}
+
+.chips3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.chip{border-radius:14px;padding:9px 6px;text-align:center;font-size:11.5px;font-weight:800;border:1px solid var(--border)}
+.chip strong{display:block;font-size:15px;margin-top:3px}
+.chip.c-total{background:var(--purple-bg);color:var(--purple)}
+.chip.c-paid{background:var(--green-bg);color:var(--green)}
+.chip.c-remain{background:var(--gold-bg);color:var(--gold)}
+.chip.c-car{background:var(--teal-bg);color:var(--teal)}
+.chip.c-fathi{background:var(--blue-bg);color:var(--blue)}
+.chip.c-basheer{background:var(--orange-bg);color:var(--orange)}
+
+/* mode */
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.mode-btn{padding:12px;border-radius:14px;background:var(--surface2);border:1.5px solid var(--border);font-weight:800;font-size:14.5px;color:var(--text2)}
+.mode-btn.on-income{background:var(--green);color:#fff;border-color:var(--green)}
+.mode-btn.on-expense{background:var(--red);color:#fff;border-color:var(--red)}
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.group-btn{padding:10px 6px;border-radius:14px;font-weight:800;font-size:13px;border:1.5px solid var(--border);background:var(--surface2)}
+.group-btn[data-g=car].on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.group-btn[data-g=fathi].on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.group-btn[data-g=basheer].on{background:var(--orange);color:#fff;border-color:var(--orange)}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}
+.cat-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px;border-radius:14px;border:1.5px solid var(--border);background:var(--surface2);font-weight:800;font-size:13px}
+.cat-btn .ic{font-size:22px;line-height:1}
+.cat-btn.on{border-color:var(--red);background:var(--red-bg);color:var(--red);box-shadow:0 0 0 3px rgba(198,40,40,.12)}
+.loc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.loc-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 6px 5px 10px;border-radius:999px;background:var(--green-bg);border:1px solid #c8e6c9;color:var(--green);font-size:12.5px;font-weight:800}
+.loc-chip .t{cursor:pointer}
+.loc-chip .x{width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.08);font-weight:900;color:var(--red);line-height:20px}
+.amount-box{display:flex;align-items:center;gap:10px;border-radius:16px;padding:12px 16px;margin:14px 0 4px;border:2px solid var(--green);background:var(--green-bg)}
+.amount-box.exp{border-color:var(--red);background:var(--red-bg)}
+.amount-box input{flex:1;min-width:0;border:none;background:transparent;outline:none;font-size:30px;font-weight:900;text-align:center;direction:ltr}
+.amount-box span{font-weight:800;color:var(--muted)}
+.error{display:none;color:var(--red);font-size:13px;font-weight:800;margin-top:8px;text-align:center}
+.error.show{display:block}
+.btn-main{width:100%;margin-top:14px;padding:14px;border-radius:16px;font-size:17px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 6px 18px rgba(184,134,11,.3)}
+.btn-main:active{transform:scale(.98)}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.total{border-radius:16px;padding:12px;text-align:center;font-weight:800;font-size:12.5px}
+.total strong{display:block;font-size:20px;font-weight:900;margin-top:2px}
+.total.inc{background:var(--green-bg);color:var(--green)}
+.total.exp{background:var(--red-bg);color:var(--red)}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.act{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:14px;font-weight:800;font-size:13px;background:var(--surface);border:1px solid var(--border);color:var(--text2)}
+.act.danger{color:var(--red);border-color:#f3c4c4;background:#fff8f8}
+
+/* history */
+.hist-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.hist-title{font-size:17px;font-weight:900}
+.btn-del-all{padding:8px 12px;border-radius:12px;background:var(--red-bg);color:var(--red);font-weight:800;font-size:13px}
+.rec{background:var(--surface);border:1px solid var(--border);border-inline-start:5px solid var(--green);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.rec.exp{border-inline-start-color:var(--red)}
+.rec-h{display:flex;justify-content:space-between;gap:10px}
+.rec-date{font-size:11.5px;color:var(--muted);font-weight:700}
+.rec-cat{font-size:14px;font-weight:800;margin-top:3px;word-break:break-word}
+.rec-amt{font-size:18px;font-weight:900;text-align:left;white-space:nowrap}
+.rec.inc .rec-amt{color:var(--green)}.rec.exp .rec-amt{color:var(--red)}
+.rec-badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-top:3px}
+.rec.inc .rec-badge{background:var(--green-bg);color:var(--green)}
+.rec.exp .rec-badge{background:var(--red-bg);color:var(--red)}
+.rec-acts{display:flex;gap:6px;margin-top:10px}
+.rec-acts button{flex:1;padding:8px;border-radius:10px;font-size:12.5px;font-weight:800;background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.rec-acts .del{flex:0 0 46px;color:var(--red)}
+.empty{text-align:center;color:var(--muted);font-weight:700;padding:30px 10px}
+.set-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed var(--border);font-size:13px;font-weight:700}
+.set-item .a{font-weight:900;color:var(--green)}
+.set-item .bt{display:flex;gap:4px}
+.set-item .bt button{width:34px;height:32px;border-radius:9px;background:var(--surface2);border:1px solid var(--border)}
+
+.footer{text-align:center;font-size:12px;color:var(--muted);font-weight:700;margin-top:24px}
+
+/* overlays */
+.toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-140%);z-index:500;padding:11px 20px;border-radius:14px;color:#fff;font-weight:800;font-size:14px;background:linear-gradient(135deg,var(--green),#43a047);box-shadow:0 8px 24px rgba(0,0,0,.2);transition:transform .3s ease,visibility .3s;visibility:hidden;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+.overlay{position:fixed;inset:0;z-index:400;background:rgba(40,30,15,.45);display:none;align-items:center;justify-content:center;padding:18px}
+.overlay.show{display:flex}
+.dialog{background:var(--surface);border-radius:22px;padding:18px;width:100%;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:pageIn .2s ease}
+.dialog h3{font-size:17px;font-weight:900;margin-bottom:8px}
+.dialog .msg{font-size:14px;color:var(--text2);font-weight:600;margin-bottom:16px;line-height:1.7}
+.dialog label{display:block;font-size:12.5px;font-weight:800;color:var(--text2);margin:10px 0 5px}
+.dlg-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.btn-cancel{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.btn-danger{background:var(--red);color:#fff}
+.undo{position:fixed;bottom:18px;left:50%;transform:translate(-50%,160%);z-index:450;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border-radius:14px;background:#3a2e1e;color:#fff;font-weight:700;font-size:14px;transition:transform .3s ease,visibility .3s;visibility:hidden;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.undo.show{transform:translate(-50%,0);visibility:visible}
+.undo button{background:var(--gold3);color:#3a2e1e;font-weight:900;padding:7px 14px;border-radius:10px}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+@media (min-width:900px){.container,.tabs{max-width:640px}}
+</style>
+</head>
+<body>
+
+<!-- SPLASH: يظهر 3 ثواني ثم يختفي -->
+<div id="splash" aria-hidden="true">
+  <svg class="s-truck" viewBox="0 0 128 96" xmlns="http://www.w3.org/2000/svg"><use href="#truck"/></svg>
+  <h1>حساب الصافي والأنصبة</h1>
+  <p>نظام تتبع الدخل والمصروفات وتوزيع الأرباح</p>
+</div>
+
+<!-- شكل الشاحنة (يُستخدم في الشاشة الافتتاحية والهيدر) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="truck">
+      <g transform="translate(128,0) scale(-1,1)">
+        <rect x="4" y="14" width="74" height="52" rx="7" fill="#d4a017"/>
+        <rect x="4" y="14" width="74" height="12" rx="6" fill="#f0c040"/>
+        <rect x="14" y="34" width="54" height="5" rx="2.5" fill="#b8860b" opacity=".55"/>
+        <rect x="14" y="46" width="40" height="5" rx="2.5" fill="#b8860b" opacity=".55"/>
+        <path d="M82 30h22c3 0 5.6 1.5 7.2 4l10.6 16.6c.8 1.3 1.2 2.7 1.2 4.2V62c0 2.2-1.8 4-4 4H82z" fill="#1a7a8a"/>
+        <path d="M88 36h14.5c1.4 0 2.7.7 3.4 1.9l6.3 10.1H88z" fill="#e8f7f9"/>
+        <rect x="2" y="64" width="122" height="6" rx="3" fill="#3a2e1e"/>
+        <circle cx="26" cy="74" r="12" fill="#3a2e1e"/><circle cx="26" cy="74" r="5" fill="#f0c040"/>
+        <circle cx="58" cy="74" r="12" fill="#3a2e1e"/><circle cx="58" cy="74" r="5" fill="#f0c040"/>
+        <circle cx="104" cy="74" r="12" fill="#3a2e1e"/><circle cx="104" cy="74" r="5" fill="#f0c040"/>
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<script>
+  /* تشغيل الشاشة الافتتاحية فورًا قبل تحميل باقي الملفات */
+  setTimeout(function(){
+    var s=document.getElementById('splash'), a=document.getElementById('app');
+    if(s) s.classList.add('hide');
+    if(a) a.classList.add('in');
+    setTimeout(function(){ if(s) s.remove(); },350);
+  },3000);
+</script>
+
+<div class="toast" id="toast"></div>
+
+<div id="app">
+  <!-- الهيدر الثابت: الأيقونة + العنوان + الزرين + زر التثبيت -->
+  <div class="topbar">
+    <div class="header">
+      <svg viewBox="0 0 128 96" aria-hidden="true"><use href="#truck"/></svg>
+      <h1>حساب الصافي والأنصبة</h1>
+      <p>نظام تتبع الدخل والمصروفات وتوزيع الأرباح</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-calc" data-tab="calc">🧮 الحاسبة</button>
+      <button class="tab-btn" id="tab-history" data-tab="history">📋 السجلات <span class="badge" id="histBadge">٠</span></button>
+    </div>
+    <button type="button" class="install-banner" id="installBanner">📲 اضغط هنا لتثبيت التطبيق على هاتفك</button>
+  </div>
+
+  <div class="container">
+
+    <!-- ===== الحاسبة ===== -->
+    <section class="page active" id="page-calc">
+
+      <div class="card summary">
+        <div class="month-nav">
+          <button type="button" id="monthPrev" aria-label="الشهر السابق">‹</button>
+          <div class="month-label" id="monthLabel">📅 صافي أرباح الشهر</div>
+          <button type="button" id="monthNext" aria-label="الشهر التالي">›</button>
+        </div>
+        <div><span class="net-big" id="topNet">٠٫٠٠</span> <span class="net-cur">ريال</span></div>
+        <div class="shares">
+          <div>
+            <div class="sh-lbl">نصيبك</div>
+            <div class="sh-frac">(1/3)</div>
+            <div class="sh-amt blue" id="topDriver">٠٫٠٠</div>
+          </div>
+          <div class="div"></div>
+          <div>
+            <div class="sh-lbl">المتبقي للشركة</div>
+            <div class="sh-frac">(2/3)</div>
+            <div class="sh-amt purple" id="topCompany">٠٫٠٠</div>
+            <div class="sh-note" id="topCompanyNote"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="mini-title">🏢 تسليم نصيب الشركة</div>
+        <div class="note">سجّل أي مبلغ تم تسليمه للشركة، وسيتم خصمه تلقائيًا من المتبقي للشركة في شهر تاريخ التسليم.</div>
+        <div class="row">
+          <input type="number" class="input" id="setAmount" placeholder="اكتب مبلغ التسليم" min="0" step="0.01" inputmode="decimal">
+          <button type="button" class="btn btn-gold" id="setAddBtn">تسجيل التسليم</button>
+        </div>
+        <div class="dt-row">
+          <input type="date" class="input" id="setDate">
+          <input type="time" class="input" id="setTime">
+          <button type="button" class="btn btn-soft" data-now="set">اليوم</button>
+        </div>
+        <div class="chips3">
+          <div class="chip c-total">إجمالي نصيب الشركة<strong id="coGross">٠٫٠٠</strong></div>
+          <div class="chip c-paid">تم تسليمه<strong id="coPaid">٠٫٠٠</strong></div>
+          <div class="chip c-remain">المتبقي<strong id="coRemain">٠٫٠٠</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="mode-tabs">
+          <button type="button" class="mode-btn on-income" id="modeIncome">💵 إيراد / دخل</button>
+          <button type="button" class="mode-btn" id="modeExpense">📤 مصاريف</button>
+        </div>
+
+        <div id="expenseSection" hidden>
+          <div class="mini-title">🎨 اختر القسم الرئيسي للمصروف</div>
+          <div class="groups" id="groups">
+            <button type="button" class="group-btn on" data-g="car">🚚 السيارة</button>
+            <button type="button" class="group-btn" data-g="fathi">🧑 فتحي</button>
+            <button type="button" class="group-btn" data-g="basheer">🏢 بشير</button>
+          </div>
+          <div class="mini-title">🧾 نوع المصروف</div>
+          <div class="cats" id="cats"></div>
+          <div id="detailWrap" hidden>
+            <input type="text" class="input" id="detailInput" maxlength="80" placeholder="اكتب التفاصيل هنا...">
+          </div>
+        </div>
+
+        <div id="incomeSection">
+          <div class="mini-title">📍 مكان الإيراد</div>
+          <div class="row">
+            <input type="text" class="input" id="locInput" list="locList" maxlength="80" placeholder="مثال: من الرياض ل الدمام">
+            <button type="button" class="btn btn-teal" id="locSaveBtn">حفظ المكان</button>
+          </div>
+          <datalist id="locList"></datalist>
+          <div class="loc-chips" id="locChips"></div>
+        </div>
+
+        <div class="amount-box" id="amountBox">
+          <input type="number" id="amountInput" placeholder="0.00" min="0" step="0.01" inputmode="decimal">
+          <span>ريال</span>
+        </div>
+
+        <div class="mini-title" style="margin-top:12px">📅 تاريخ ووقت السجل</div>
+        <div class="dt-row" style="margin-top:0">
+          <input type="date" class="input" id="entryDate">
+          <input type="time" class="input" id="entryTime">
+          <button type="button" class="btn btn-soft" data-now="entry">اليوم</button>
+        </div>
+        <div class="day-name" id="entryDay"></div>
+
+        <div class="error" id="errorMsg"></div>
+        <button type="button" class="btn-main" id="addBtn">📊 احسب الناتج</button>
+
+        <div class="totals">
+          <div class="total inc">💰 دخل الشهر<strong id="monthIncome">٠٫٠٠</strong></div>
+          <div class="total exp">📉 مصاريف الشهر<strong id="monthExpense">٠٫٠٠</strong></div>
+        </div>
+        <div class="chips3">
+          <div class="chip c-car">🚚 السيارة<strong id="breakCar">٠٫٠٠</strong></div>
+          <div class="chip c-fathi">🧑 فتحي<strong id="breakFathi">٠٫٠٠</strong></div>
+          <div class="chip c-basheer">🏢 بشير<strong id="breakBasheer">٠٫٠٠</strong></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="act" id="btnMonthly">🖨️ التقرير الشهري</button>
+        <button type="button" class="act" id="btnWeekly">🗓️ التقرير الأسبوعي</button>
+        <button type="button" class="act" id="btnClearVal">🧹 مسح القيمة</button>
+        <button type="button" class="act danger" id="btnResetAll">🔄 مسح جميع البيانات</button>
+        <button type="button" class="act" id="btnExport">📤 تصدير نسخة احتياطية</button>
+        <button type="button" class="act" id="btnImport">📥 استيراد نسخة احتياطية</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </section>
+
+    <!-- ===== السجلات ===== -->
+    <section class="page" id="page-history">
+      <div class="hist-top">
+        <div class="hist-title">📋 سجل العمليات</div>
+        <button type="button" class="btn-del-all" id="btnClearRecords">🗑️ مسح الكل</button>
+      </div>
+
+      <div class="card">
+        <div class="mini-title" id="hsTitle">📊 ملخص الشهر</div>
+        <div class="chips3" style="margin-top:0">
+          <div class="chip c-paid">إجمالي الدخل<strong id="hsIncome">٠٫٠٠</strong></div>
+          <div class="chip" style="background:var(--red-bg);color:var(--red)">إجمالي المصاريف<strong id="hsExpense">٠٫٠٠</strong></div>
+          <div class="chip c-remain">الصافي<strong id="hsNet">٠٫٠٠</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="mini-title">🏢 سجل تسليم نصيب الشركة</div>
+        <div class="chips3" style="margin-top:0;margin-bottom:8px">
+          <div class="chip c-paid">تم تسليمه<strong id="hcPaid">٠٫٠٠</strong></div>
+          <div class="chip c-remain">المتبقي للشركة<strong id="hcRemain">٠٫٠٠</strong></div>
+          <div class="chip c-total">عدد التسليمات<strong id="hcCount">٠</strong></div>
+        </div>
+        <div id="setList"></div>
+      </div>
+
+      <div id="historyList"></div>
+    </section>
+
+    <div class="footer">حساب الصافي والأنصبة © <span id="year">2026</span> — جميع الحقوق محفوظة</div>
+  </div>
+</div>
+
+<!-- نافذة التأكيد -->
+<div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <h3 id="confirmTitle">تأكيد</h3>
+    <div class="msg" id="confirmMsg"></div>
+    <div class="dlg-acts">
+      <button type="button" class="btn btn-cancel" id="confirmCancel">إلغاء</button>
+      <button type="button" class="btn btn-danger" id="confirmOk">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة التعديل -->
+<div class="overlay" id="editOverlay" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <h3 id="editTitle">تعديل السجل</h3>
+    <label for="editAmount">المبلغ</label>
+    <input type="number" class="input" id="editAmount" min="0" step="0.01" inputmode="decimal">
+    <div id="editTextWrap">
+      <label for="editText" id="editTextLabel">الوصف / المكان / الملاحظات</label>
+      <input type="text" class="input" id="editText" maxlength="80">
+    </div>
+    <label>التاريخ والوقت</label>
+    <div class="dt-row" style="margin-top:0">
+      <input type="date" class="input" id="editDate">
+      <input type="time" class="input" id="editTime">
+      <button type="button" class="btn btn-soft" data-now="edit">اليوم</button>
+    </div>
+    <div class="day-name" id="editDay"></div>
+    <div class="dlg-acts">
+      <button type="button" class="btn btn-cancel" id="editCancel">إلغاء</button>
+      <button type="button" class="btn btn-gold" id="editSave">حفظ التعديل</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة خطوات التثبيت (للأجهزة التي لا تسمح بالتثبيت المباشر مثل الآيفون) -->
+<div class="overlay" id="installOverlay" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <h3>📲 تثبيت التطبيق على هاتفك</h3>
+    <ol class="steps" id="installSteps"></ol>
+    <div class="dlg-acts" style="grid-template-columns:1fr">
+      <button type="button" class="btn btn-gold" id="installClose">تمام</button>
+    </div>
+  </div>
+</div>
+
+<div class="undo" id="undoBar"><span id="undoText">تم الحذف</span><button type="button" id="undoBtn">استعادة</button></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
