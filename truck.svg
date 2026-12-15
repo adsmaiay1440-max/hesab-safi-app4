@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96"><g transform="translate(128,0) scale(-1,1)">
+  <!-- cargo box -->
+  <rect x="4" y="14" width="74" height="52" rx="7" fill="#d4a017"/>
+  <rect x="4" y="14" width="74" height="12" rx="6" fill="#f0c040"/>
+  <rect x="14" y="34" width="54" height="5" rx="2.5" fill="#b8860b" opacity=".55"/>
+  <rect x="14" y="46" width="40" height="5" rx="2.5" fill="#b8860b" opacity=".55"/>
+  <!-- cab (faces right) -->
+  <path d="M82 30h22c3 0 5.6 1.5 7.2 4l10.6 16.6c.8 1.3 1.2 2.7 1.2 4.2V62c0 2.2-1.8 4-4 4H82z" fill="#1a7a8a"/>
+  <path d="M88 36h14.5c1.4 0 2.7.7 3.4 1.9l6.3 10.1H88z" fill="#e8f7f9"/>
+  <rect x="2" y="64" width="122" height="6" rx="3" fill="#3a2e1e"/>
+  <!-- wheels -->
+  <circle cx="26" cy="74" r="12" fill="#3a2e1e"/><circle cx="26" cy="74" r="5" fill="#f0c040"/>
+  <circle cx="58" cy="74" r="12" fill="#3a2e1e"/><circle cx="58" cy="74" r="5" fill="#f0c040"/>
+  <circle cx="104" cy="74" r="12" fill="#3a2e1e"/><circle cx="104" cy="74" r="5" fill="#f0c040"/>
+</g></svg>

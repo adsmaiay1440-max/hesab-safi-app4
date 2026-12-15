@@ -696,64 +696,27 @@
   }
 
   /* ================= التثبيت (PWA) ================= */
-  let deferredPrompt = null;
-  const ua = navigator.userAgent || '';
-  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isMobile = isIOS || /Android|Mobile/i.test(ua);
-  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
+  // الزر يظهر فقط عندما يسمح المتصفح بالتثبيت المباشر، والضغط عليه يفتح نافذة التثبيت الرسمية فورًا
   function updateInstallBanner() {
-    // يظهر الزر في الجوال دائمًا (ما لم يكن التطبيق مثبتًا ومفتوحًا كتطبيق)، وفي الكمبيوتر عند توفر التثبيت
-    const show = !isStandalone() && (isMobile || !!deferredPrompt);
-    $('installBanner').classList.toggle('show', show);
+    const can = !!window.__installPrompt;
+    $('installBanner').classList.toggle('show', can);
+    document.documentElement.classList.toggle('can-install', can);
   }
-
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    updateInstallBanner();
-  });
+  window.addEventListener('installready', updateInstallBanner);
   window.addEventListener('appinstalled', () => {
-    deferredPrompt = null;
-    $('installBanner').classList.remove('show');
+    window.__installPrompt = null;
+    updateInstallBanner();
     toast('✅ تم تثبيت التطبيق على جهازك');
   });
 
-  function showInstallSteps() {
-    let steps;
-    if (isIOS) {
-      const safari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
-      steps = safari ? [
-        'اضغط زر المشاركة <b>⬆️</b> أسفل الشاشة في Safari.',
-        'اختر <b>إضافة إلى الشاشة الرئيسية</b> ➕.',
-        'اضغط <b>إضافة</b> — هتلاقي أيقونة الشاحنة على شاشة جوالك.'
-      ] : [
-        'آبل تسمح بالتثبيت على الآيفون من متصفح <b>Safari</b>.',
-        'انسخ رابط الصفحة وافتحه في Safari.',
-        'اضغط زر المشاركة ⬆️ ثم <b>إضافة إلى الشاشة الرئيسية</b>.'
-      ];
-    } else {
-      steps = [
-        'اضغط قائمة المتصفح <b>⋮</b> أعلى الشاشة.',
-        'اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.',
-        'اضغط <b>تثبيت</b> — هتلاقي أيقونة الشاحنة على شاشة جوالك.'
-      ];
-    }
-    $('installSteps').innerHTML = steps.map((t) => '<li>' + t + '</li>').join('');
-    $('installOverlay').classList.add('show');
-  }
-
   async function installApp() {
-    if (deferredPrompt) {
-      // تثبيت مباشر (أندرويد / كروم / إيدج / سامسونج)
-      deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      if (choice && choice.outcome === 'accepted') $('installBanner').classList.remove('show');
-      return;
-    }
-    if (isStandalone()) return toast('✅ التطبيق مثبت بالفعل');
-    showInstallSteps();
+    const p = window.__installPrompt;
+    if (!p) { updateInstallBanner(); return; }
+    p.prompt();
+    try {
+      const choice = await p.userChoice;
+      if (choice && choice.outcome === 'accepted') { window.__installPrompt = null; updateInstallBanner(); }
+    } catch (_) { }
   }
 
   /* ================= ربط الأحداث ================= */
@@ -815,10 +778,8 @@
     $('editOverlay').addEventListener('click', (e) => { if (e.target === $('editOverlay')) closeEditor(); });
     $('undoBtn').addEventListener('click', () => { const fn = undoFn; hideUndo(); if (fn) fn(); });
     $('installBanner').addEventListener('click', installApp);
-    $('installClose').addEventListener('click', () => $('installOverlay').classList.remove('show'));
-    $('installOverlay').addEventListener('click', (e) => { if (e.target === $('installOverlay')) $('installOverlay').classList.remove('show'); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeEditor(); $('confirmCancel').click(); $('installOverlay').classList.remove('show'); }
+      if (e.key === 'Escape') { closeEditor(); $('confirmCancel').click(); }
     });
   }
 
@@ -833,10 +794,6 @@
     renderLocations();
     refreshAll();
     updateInstallBanner();
-    // تسجيل الـ Service Worker فورًا (شرط أساسي ليظهر التثبيت المباشر)
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
   }
   init();
 })();

@@ -1,10 +1,10 @@
 /* Service Worker — يخلي التطبيق يفتح بسرعة ويشتغل بدون إنترنت */
-const CACHE = 'hesab-safi-v2';
+const CACHE = 'hesab-safi-v3';
 const ASSETS = ['./', './index.html', './app.js', './manifest.webmanifest',
-  './icons/truck.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+  './truck.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ASSETS.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

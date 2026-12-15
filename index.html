@@ -11,8 +11,14 @@
 <meta name="description" content="حساب الصافي والأنصبة — نظام تتبع الدخل والمصروفات وتوزيع الأرباح">
 <title>حساب الصافي والأنصبة</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="icons/truck.svg">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+  /* التقاط إذن التثبيت من المتصفح مبكرًا حتى لا يفوتنا */
+  window.__installPrompt=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;document.documentElement.classList.add('can-install');window.dispatchEvent(new Event('installready'));});
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+<link rel="icon" type="image/svg+xml" href="truck.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" media="print" onload="this.media='all'">
@@ -66,7 +72,7 @@ button{cursor:pointer;border:none;background:none}
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--gold2);color:#fff;font-size:12px;font-weight:900}
 .tab-btn.active .badge{background:rgba(255,255,255,.25)}
 .install-banner{display:none;width:100%;padding:11px 14px;background:linear-gradient(90deg,#6a1b9a,#8e24aa,#6a1b9a);color:#fff;font-weight:800;font-size:14px;text-align:center;cursor:pointer;border:none}
-.install-banner.show{display:block}
+.install-banner.show,html.can-install .install-banner{display:block}
 .install-banner:active{filter:brightness(1.1)}
 .steps{list-style:none;counter-reset:st;margin:6px 0 4px}
 .steps li{counter-increment:st;position:relative;padding:8px 40px 8px 0;font-size:14px;font-weight:700;color:var(--text2);line-height:1.7}
@@ -440,17 +446,6 @@ input[type=number]{-moz-appearance:textfield}
     <div class="dlg-acts">
       <button type="button" class="btn btn-cancel" id="editCancel">إلغاء</button>
       <button type="button" class="btn btn-gold" id="editSave">حفظ التعديل</button>
-    </div>
-  </div>
-</div>
-
-<!-- نافذة خطوات التثبيت (للأجهزة التي لا تسمح بالتثبيت المباشر مثل الآيفون) -->
-<div class="overlay" id="installOverlay" role="dialog" aria-modal="true">
-  <div class="dialog">
-    <h3>📲 تثبيت التطبيق على هاتفك</h3>
-    <ol class="steps" id="installSteps"></ol>
-    <div class="dlg-acts" style="grid-template-columns:1fr">
-      <button type="button" class="btn btn-gold" id="installClose">تمام</button>
     </div>
   </div>
 </div>
